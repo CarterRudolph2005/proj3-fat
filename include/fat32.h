@@ -44,7 +44,79 @@ typedef struct {
     char cwd_path[256];
 } FileSystem;
 
-int fs_mount(FileSystem *fs, const char *path); 
+typedef struct {
+    uint8_t DIR_Name[11];
+    uint8_t DIR_Attr;
+    uint8_t DIR_NTRes;
+    uint8_t DIR_CrtTimeTenth;
+    uint16_t DIR_CrtTime;
+    uint16_t DIR_CrtDate;
+    uint16_t DIR_LstAccDate;
+    uint16_t DIR_FstClusHI;
+    uint16_t DIR_WrtTime;
+    uint16_t DIR_WrtDate;
+    uint16_t DIR_FstClusLO;
+    uint32_t DIR_FileSize;
+} __attribute__((packed)) DirEntry;
+
+_Static_assert(sizeof(BootSector) == 90, "BootSector must be 90 bytes");
+_Static_assert(sizeof(DirEntry) == 32, "DirEntry must be 32 bytes");
+
+#define ATTR_LONG_NAME  0x0F        // long-filename piece = skip
+#define ATTR_VOLUME_ID  0x08        // volume label, not a real file
+#define ATTR_DIRECTORY  0x10
+#define DIR_END         0x00        // first name byte = no more entries
+#define DIR_DELETED     0xE5        // first name byte = free slot
+#define FAT_MASK        0x0FFFFFFF  // FAT32 entries use the low 28 bits
+#define FAT_EOC         0x0FFFFFF8  // >= end of chain
+
+/* Position inside a directory's cluster chain. */
+typedef struct {
+    uint32_t cluster;   /* cluster currently being read */
+    uint32_t index;     /* entry number within that cluster */
+} DirectoryIterator;
+
+int fs_mount(FileSystem *fs, const char *path);
 void fs_unmount(FileSystem *fs);
+
+// Byte offset in the image where CLUSTER's data starts.
+long cluster_offset(FileSystem *fs, uint32_t cluster);
+
+// Next cluster in the chain, or FAT_EOC on end of chain or read error.
+uint32_t fat_next_cluster(FileSystem *fs, uint32_t cluster);
+
+// Starts iterating DIR_CLUSTER (0 means the root directory)
+void dir_iter_begin(FileSystem *fs, DirectoryIterator *it, uint32_t dir_cluster);
+/*
+ * Fills ENTRY with the next slot and OFFSET with its absolute byte offset
+ * in the image. Returns every slot, including free (DIR_DELETED) and
+ * end (DIR_END) ones; callers filter. Returns 0 when the chain ends.
+ */
+int dir_iter_next(FileSystem *fs, DirectoryIterator *it, DirEntry *entry, long *offset);
+
+/*
+ * Names follow the spec: no spaces, no extensions, at most 11 characters,
+ * so the whole 11-byte DIR_Name field holds the name, uppercased and
+ * space-padded ("blue" -> "BLUE       "). "." and ".." are allowed.
+ */
+#define NAME_LEN 11
+
+// Converts NAME to on-disk form in OUT. Returns 0, or -1 if NAME is invalid.
+int name_to_fat(const char *name, uint8_t out[NAME_LEN]);
+
+// Converts an on-disk name to a printable string (trailing spaces removed).
+// OUT must hold at least NAME_LEN + 1 bytes.
+void name_from_fat(const uint8_t raw[NAME_LEN], char *out);
+
+// First cluster of the file or directory ENTRY points to.
+uint32_t entry_cluster(const DirEntry *entry);
+
+/*
+ * Looks up NAME in the directory starting at DIR_CLUSTER (0 = root).
+ * Skips deleted, long-filename and volume-label entries.
+ * Returns 1 if found (fills ENTRY and OFFSET if they're not NULL), else 0.
+ */
+int dir_find(FileSystem *fs, uint32_t dir_cluster, const char *name,
+             DirEntry *entry, long *offset);
 
 #endif /* FAT32_H_ */
