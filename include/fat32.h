@@ -88,9 +88,9 @@ uint32_t fat_next_cluster(FileSystem *fs, uint32_t cluster);
 // Starts iterating DIR_CLUSTER (0 means the root directory)
 void dir_iter_begin(FileSystem *fs, DirectoryIterator *it, uint32_t dir_cluster);
 /*
- * Fills ENTRY with the next slot and OFFSET with its absolute byte offset
- * in the image. Returns every slot, including free (DIR_DELETED) and
- * end (DIR_END) ones; callers filter. Returns 0 when the chain ends.
+ * Fills ENTRY with the next slot and OFFSET (may be NULL) with its absolute
+ * byte offset in the image. Returns every slot, including free (DIR_DELETED)
+ * and end (DIR_END) ones; callers filter. Returns 0 when the chain ends.
  */
 int dir_iter_next(FileSystem *fs, DirectoryIterator *it, DirEntry *entry, long *offset);
 
@@ -110,6 +110,10 @@ void name_from_fat(const uint8_t raw[NAME_LEN], char *out);
 
 // First cluster of the file or directory ENTRY points to.
 uint32_t entry_cluster(const DirEntry *entry);
+
+// 1 if ENTRY is a real file/directory: not end, deleted, long-name or volume label.
+// (Stop iterating at DIR_END yourself; this only says "skip it".)
+int entry_is_visible(const DirEntry *entry);
 
 /*
  * Looks up NAME in the directory starting at DIR_CLUSTER (0 = root).

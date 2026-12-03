@@ -1,20 +1,20 @@
 # FAT32 File System Utility
 
-[Description]
+COP 4610, Project 3, Group 33. 
 
 ## Group Members
-- **John Doe**: jd19@fsu.edu
+- **Carter Rudolph**: cgr24c@fsu.edu
 - **Jane Smith**: js19@fsu.edu
 - **Alex Brown**: ab19@fsu.edu
 ## Division of Labor
 
 ### Part 1: Mounting the Image
-- **Responsibilities**: [Description]
-- **Assigned to**: John Doe
+- **Responsibilities**: Mount image, shell loop, `info` and `exit`
+- **Assigned to**: Carter Rudolph
 
 ### Part 2: Navigation
-- **Responsibilities**: [Description]
-- **Assigned to**: Jane Smith
+- **Responsibilities**: Directory navigation with `cd` and `ls`
+- **Assigned to**: Carter Rudolph
 
 ### Part 3: Create
 - **Responsibilities**: [Description]
@@ -38,15 +38,22 @@
 
 ## File Listing
 ```
-filesys/
+proj3-fat/
 │
 ├── src/
-│ ├── lexer.c
-│ └── ...
+│ ├── main.c          # shell loop, prompt, command dispatch
+│ ├── lexer.c         # input reading and tokenizing (starter code)
+│ ├── fat32.c         # mount, FAT/cluster math, directory iteration, name helpers
+│ └── commands.c      # info, exit, cd, ls
 │
 ├── include/
-│ └── lexer.h
-│ └── ...
+│ ├── lexer.h
+│ ├── fat32.h         # on-disk structs (BootSector, DirEntry) and shared helpers
+│ └── commands.h
+│
+├── tests/
+│ ├── test_part1.sh   # mount, info, exit
+│ └── test_part2.sh   # cd, ls
 │
 ├── README.md
 └── Makefile
@@ -54,25 +61,27 @@ filesys/
 ## How to Compile & Execute
 
 ### Requirements
-- **Compiler**: e.g., `gcc` for C/C++, `rustc` for Rust.
-- **Dependencies**: List any libraries or frameworks necessary (rust only).
+- **Compiler**: `gcc` (C99)
+- **Dependencies**: None
 
 ### Compilation
-For a C/C++ example:
 ```bash
 make
 ```
-This will build the executable in ...
+This will build the executable in `bin/filesys` (object files go in `obj/`).
 ### Execution
 ```bash
-make run
+./bin/filesys fat32.img
 ```
-This will run the program ...
+This will run the program as a shell on the given FAT32 image, with the prompt `fat32.img/>`. The image path is required, so `make run` (which passes no arguments) only prints the usage message.
+
+To run the tests (they work on a temporary copy, so the original image is not modified):
+```bash
+sh tests/test_part1.sh ../fat32_clean.img
+sh tests/test_part2.sh ../fat32_clean.img
+```
 
 ## Bugs
-- **Bug 1**: This is bug 1.
-- **Bug 2**: This is bug 2.
-- **Bug 3**: This is bug 3.
 
 ## Extra Credit
 - **Extra Credit 1**: [Extra Credit Option]
@@ -80,4 +89,4 @@ This will run the program ...
 - **Extra Credit 3**: [Extra Credit Option]
 
 ## Considerations
-[Description]
+Carter - Wrote helper functions & structs for traversing directories; used AI to generate tests and check + improve code.

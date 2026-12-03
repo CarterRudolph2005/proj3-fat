@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
     }
 
     while (1) {
-		printf("%s/%s> ", fs.image_name, fs.cwd_path);
+		printf("%s%s/> ", fs.image_name, fs.cwd_path);
         fflush(stdout); // to print the prompt immediately
 
 		char *input = get_input();
@@ -54,6 +54,20 @@ int main(int argc, char *argv[])
                 free(input);
                 free_tokens(tokens);
                 break;
+            }
+        }
+        else if (strcmp(tokens->items[0], "cd") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: cd DIRNAME\n");
+            } else {
+                cmd_cd(&fs, tokens->items[1]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "ls") == 0) {
+            if (tokens->size != 1) {
+                printf("Usage: ls\n");
+            } else {
+                cmd_ls(&fs);
             }
         }
         else {

@@ -19,6 +19,20 @@ int fs_mount(FileSystem *fs, const char *path) {
         return -1;
     }
 
+    /* reject anything that isn't a sane FAT32 boot sector before we use it */
+    uint8_t sig[2];
+    if (fseek(fs->img, 510, SEEK_SET) != 0 ||
+        fread(sig, 1, 2, fs->img) != 2 ||
+        sig[0] != 0x55 || sig[1] != 0xAA ||
+        fs->bpb.BPB_BytsPerSec == 0 || fs->bpb.BPB_SecPerClus == 0 ||
+        fs->bpb.BPB_NumFATs == 0 || fs->bpb.BPB_FATSz32 == 0 ||
+        fs->bpb.BPB_RootClus < 2) {
+        fprintf(stderr, "Not a valid FAT32 image: %s\n", path);
+        fclose(fs->img);
+        fs->img = NULL;
+        return -1;
+    }
+
     fs->first_data_sector = fs->bpb.BPB_RsvdSecCnt + (fs->bpb.BPB_NumFATs * fs->bpb.BPB_FATSz32);
 
     fs->cwd_cluster = fs->bpb.BPB_RootClus;
@@ -84,7 +98,9 @@ int dir_iter_next(FileSystem *fs, DirectoryIterator *it, DirEntry *entry, long *
         return 0;
     }
 
-    *offset = pos;
+    if (offset) {
+        *offset = pos;
+    }
     it->index++;
     return 1;
 }
@@ -123,6 +139,13 @@ uint32_t entry_cluster(const DirEntry *entry) {
     return ((uint32_t)entry->DIR_FstClusHI << 16) | entry->DIR_FstClusLO;
 }
 
+int entry_is_visible(const DirEntry *entry) {
+    return entry->DIR_Name[0] != DIR_END &&
+           entry->DIR_Name[0] != DIR_DELETED &&
+           entry->DIR_Attr != ATTR_LONG_NAME &&
+           !(entry->DIR_Attr & ATTR_VOLUME_ID);
+}
+
 int dir_find(FileSystem *fs, uint32_t dir_cluster, const char *name,
              DirEntry *entry, long *offset) {
     uint8_t target[NAME_LEN];
@@ -139,8 +162,7 @@ int dir_find(FileSystem *fs, uint32_t dir_cluster, const char *name,
         if (e.DIR_Name[0] == DIR_END) {
             break;
         }
-        if (e.DIR_Name[0] == DIR_DELETED || e.DIR_Attr == ATTR_LONG_NAME ||
-            (e.DIR_Attr & ATTR_VOLUME_ID)) {
+        if (!entry_is_visible(&e)) {
             continue;
         }
         if (memcmp(e.DIR_Name, target, NAME_LEN) == 0) {
