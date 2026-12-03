@@ -6,6 +6,7 @@
 
 
 int fs_mount(FileSystem *fs, const char *path) {
+    memset(fs, 0, sizeof(*fs));
     fs->img = fopen(path, "r+b");
     if (fs->img == NULL) {
         perror("Failed to open image file");
@@ -53,7 +54,7 @@ void fs_unmount(FileSystem *fs) {
     }
 }
 
-static uint32_t bytes_per_cluster(FileSystem *fs) {
+uint32_t bytes_per_cluster(FileSystem *fs) {
     return (uint32_t)fs->bpb.BPB_BytsPerSec * fs->bpb.BPB_SecPerClus;
 }
 
