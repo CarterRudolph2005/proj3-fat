@@ -17,11 +17,11 @@ COP 4610, Project 3, Group 33.
 - **Assigned to**: Carter Rudolph
 
 ### Part 3: Create
-- **Responsibilities**: [Description]
+- **Responsibilities**: `mkdir`, `creat`, FAT allocation and directory entries
 - **Assigned to**: Alex Brown
 
 ### Part 4: Read
-- **Responsibilities**: [Description]
+- **Responsibilities**: `open`, `close`, `lsof`, `lseek`, `read` and open-file table
 - **Assigned to**: Alex Brown, Jane Smith
 
 ### Part 5: Update
@@ -44,7 +44,9 @@ proj3-fat/
 │ ├── main.c          # shell loop, prompt, command dispatch
 │ ├── lexer.c         # input reading and tokenizing (starter code)
 │ ├── fat32.c         # mount, FAT/cluster math, directory iteration, name helpers
-│ └── commands.c      # info, exit, cd, ls
+│ ├── commands.c      # info, exit, cd, ls
+│ ├── create.c        # mkdir, creat, FAT allocation
+│ └── read.c          # open-file table, seek and read
 │
 ├── include/
 │ ├── lexer.h

@@ -35,6 +35,17 @@ typedef struct {
     uint8_t BS_FilSysType[8];
 } __attribute__((packed)) BootSector;
 
+#define MAX_OPEN_FILES 10
+
+typedef struct {
+    int used;
+    long entry_offset;
+    char name[12];
+    char mode[4];
+    uint32_t offset;
+    char path[270];
+} OpenFile;
+
 typedef struct {
     FILE *img;
     BootSector bpb;
@@ -42,6 +53,7 @@ typedef struct {
     char image_name[256];
     uint32_t cwd_cluster;
     char cwd_path[256];
+    OpenFile open_files[MAX_OPEN_FILES];
 } FileSystem;
 
 typedef struct {
@@ -122,5 +134,12 @@ int entry_is_visible(const DirEntry *entry);
  */
 int dir_find(FileSystem *fs, uint32_t dir_cluster, const char *name,
              DirEntry *entry, long *offset);
+
+uint32_t bytes_per_cluster(FileSystem *fs);
+uint32_t max_cluster(FileSystem *fs);
+int image_write(FileSystem *fs, long pos, const void *data, size_t size);
+int fat_set_cluster(FileSystem *fs, uint32_t cluster, uint32_t value);
+uint32_t allocate_cluster(FileSystem *fs);
+OpenFile *find_open_file(FileSystem *fs, long entry_offset);
 
 #endif /* FAT32_H_ */
