@@ -14,9 +14,30 @@ int image_write(FileSystem *fs, long pos, const void *data, size_t size) {
            fwrite(data, 1, size, fs->img) == size && fflush(fs->img) == 0;
 }
 
+/*
+ * Keeps FSI_Free_Count (FSInfo sector, byte 488) in step when a cluster
+ * turns free or used. Skipped if the sector is missing or the count is
+ * 0xFFFFFFFF ("unknown"), as the FAT spec allows.
+ */
+static void fsinfo_adjust_free(FileSystem *fs, int delta) {
+    uint16_t sec = fs->bpb.BPB_FSInfo;
+    long base = (long)sec * fs->bpb.BPB_BytsPerSec;
+    uint32_t lead, struc, count;
+    if (sec == 0 || sec == 0xFFFF) return;
+    if (fseek(fs->img, base, SEEK_SET) || fread(&lead, 4, 1, fs->img) != 1 ||
+        lead != 0x41615252) return;
+    if (fseek(fs->img, base + 484, SEEK_SET) ||
+        fread(&struc, 4, 1, fs->img) != 1 || struc != 0x61417272 ||
+        fread(&count, 4, 1, fs->img) != 1 || count == 0xFFFFFFFF) return;
+    if (delta > 0) count++;
+    else if (count > 0) count--;
+    image_write(fs, base + 488, &count, 4);
+}
+
 /* Update all mirrored FATs, preserving the reserved high four bits. */
 int fat_set_cluster(FileSystem *fs, uint32_t cluster, uint32_t value) {
     if (cluster < 2 || cluster > max_cluster(fs)) return 0;
+    int was_free = 0;
     for (unsigned i = 0; i < fs->bpb.BPB_NumFATs; i++) {
         long pos = ((long)fs->bpb.BPB_RsvdSecCnt +
                     (long)i * fs->bpb.BPB_FATSz32) * fs->bpb.BPB_BytsPerSec +
@@ -24,9 +45,12 @@ int fat_set_cluster(FileSystem *fs, uint32_t cluster, uint32_t value) {
         uint32_t old;
         if (fseek(fs->img, pos, SEEK_SET) || fread(&old, 4, 1, fs->img) != 1)
             return 0;
+        if (i == 0) was_free = (old & FAT_MASK) == 0;
         old = (old & ~FAT_MASK) | (value & FAT_MASK);
         if (!image_write(fs, pos, &old, 4)) return 0;
     }
+    int now_free = (value & FAT_MASK) == 0;
+    if (was_free != now_free) fsinfo_adjust_free(fs, now_free ? 1 : -1);
     return 1;
 }
 
@@ -50,12 +74,12 @@ static void set_cluster(DirEntry *e, uint32_t c) {
     e->DIR_FstClusLO = c & 0xffff;
 }
 
-/* Find a reusable directory slot, growing the chain if it is full. */
-static int insert_entry(FileSystem *fs, const DirEntry *entry) {
+/* Find a reusable slot in directory DIR, growing its chain if it is full. */
+int dir_insert_entry(FileSystem *fs, uint32_t dir, const DirEntry *entry) {
     DirectoryIterator it;
     DirEntry old;
     long pos;
-    dir_iter_begin(fs, &it, fs->cwd_cluster);
+    dir_iter_begin(fs, &it, dir);
     while (dir_iter_next(fs, &it, &old, &pos)) {
         if (old.DIR_Name[0] == DIR_DELETED || old.DIR_Name[0] == DIR_END) {
             if (old.DIR_Name[0] == DIR_END) {
@@ -113,7 +137,7 @@ static void create_entry(FileSystem *fs, const char *name, int directory) {
             return;
         }
     }
-    if (!insert_entry(fs, &e)) {
+    if (!dir_insert_entry(fs, fs->cwd_cluster, &e)) {
         if (c) fat_set_cluster(fs, c, 0);
         printf("Error: cannot create directory entry\n");
     }
