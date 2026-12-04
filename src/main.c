@@ -119,6 +119,53 @@ int main(int argc, char *argv[])
                 cmd_read(&fs, tokens->items[1], tokens->items[2]);
             }
         }
+        else if (strcmp(tokens->items[0], "write") == 0) {
+            /* the tokenizer splits on spaces, so parse the quoted STRING
+             * from the raw line instead */
+            char *name, *text;
+            if (!parse_write_args(input, &name, &text)) {
+                printf("Usage: write FILENAME \"STRING\"\n");
+            } else {
+                cmd_write(&fs, name, text);
+            }
+        }
+        else if (strcmp(tokens->items[0], "rename") == 0) {
+            if (tokens->size != 3) {
+                printf("Usage: rename FILENAME NEW_FILENAME\n");
+            } else {
+                cmd_rename(&fs, tokens->items[1], tokens->items[2]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "mv") == 0) {
+            if (tokens->size != 3) {
+                printf("Usage: mv FILENAME NEW_FILENAME|DIRNAME\n");
+            } else {
+                cmd_mv(&fs, tokens->items[1], tokens->items[2]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "rm") == 0) {
+            if (tokens->size == 2) {
+                cmd_rm(&fs, tokens->items[1]);
+            } else if (tokens->size == 3 && strcmp(tokens->items[1], "-r") == 0) {
+                cmd_rm_recursive(&fs, tokens->items[2]);    /* extra credit */
+            } else {
+                printf("Usage: rm [-r] FILENAME\n");
+            }
+        }
+        else if (strcmp(tokens->items[0], "dump") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: dump FILENAME\n");
+            } else {
+                cmd_dump(&fs, tokens->items[1]);            /* extra credit */
+            }
+        }
+        else if (strcmp(tokens->items[0], "rmdir") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: rmdir DIRNAME\n");
+            } else {
+                cmd_rmdir(&fs, tokens->items[1]);
+            }
+        }
         else {
             printf("Unknown command: %s\n", tokens->items[0]);
         }

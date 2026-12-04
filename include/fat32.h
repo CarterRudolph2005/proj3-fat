@@ -77,6 +77,7 @@ _Static_assert(sizeof(DirEntry) == 32, "DirEntry must be 32 bytes");
 #define ATTR_LONG_NAME  0x0F        // long-filename piece = skip
 #define ATTR_VOLUME_ID  0x08        // volume label, not a real file
 #define ATTR_DIRECTORY  0x10
+#define ATTR_ARCHIVE    0x20        // regular file, set when it is modified
 #define DIR_END         0x00        // first name byte = no more entries
 #define DIR_DELETED     0xE5        // first name byte = free slot
 #define FAT_MASK        0x0FFFFFFF  // FAT32 entries use the low 28 bits
@@ -141,5 +142,38 @@ int image_write(FileSystem *fs, long pos, const void *data, size_t size);
 int fat_set_cluster(FileSystem *fs, uint32_t cluster, uint32_t value);
 uint32_t allocate_cluster(FileSystem *fs);
 OpenFile *find_open_file(FileSystem *fs, long entry_offset);
+
+/* Writes ENTRY into the first free slot of directory DIR (0 = root), adding a
+ * cluster to DIR if it is full. Returns 1 on success. */
+int dir_insert_entry(FileSystem *fs, uint32_t dir, const DirEntry *entry);
+
+/*
+ * Looks up regular file NAME in the cwd and its open-file table slot.
+ * Prints an error and returns NULL if it is missing, a directory or not open.
+ */
+OpenFile *lookup_open(FileSystem *fs, const char *name, DirEntry *e);
+
+/* ---- Parts 5 and 6 (update.c, delete.c) ---- */
+
+#define MAX_LFN_ENTRIES 20  // a 255-char long name needs at most 20 entries
+
+/* A short-name entry plus the long-name (LFN) entries stored just before it. */
+typedef struct {
+    DirEntry entry;
+    long offset;                    /* image offset of the short entry */
+    long lfn[MAX_LFN_ENTRIES];      /* image offsets of its LFN entries */
+    int nlfn;
+    DirectoryIterator after;        /* iterator positioned just past it */
+} EntrySlot;
+
+/* Like dir_find, but also records the entry's LFN entries. 1 if found. */
+int dir_find_slot(FileSystem *fs, uint32_t dir_cluster, const char *name,
+                  EntrySlot *slot);
+
+/* Marks SLOT (and its LFN entries) free in its directory. 1 on success. */
+int dir_remove_slot(FileSystem *fs, const EntrySlot *slot);
+
+/* Sets every FAT entry in the chain starting at FIRST to free. 1 on success. */
+int free_cluster_chain(FileSystem *fs, uint32_t first);
 
 #endif /* FAT32_H_ */

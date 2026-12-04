@@ -49,7 +49,7 @@ void cmd_open(FileSystem *fs, const char *name, const char *mode) {
     printf("Error: open file table is full\n");
 }
 
-static OpenFile *lookup_open(FileSystem *fs, const char *name, DirEntry *e) {
+OpenFile *lookup_open(FileSystem *fs, const char *name, DirEntry *e) {
     long pos;
     if (!lookup_file(fs, name, e, &pos)) return NULL;
     OpenFile *f = find_open_file(fs, pos);
