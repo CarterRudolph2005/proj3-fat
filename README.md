@@ -86,9 +86,13 @@ This will build the executable in `bin/filesys` (object files go in `obj/`).
 This will run the program as a shell on the given FAT32 image, with the prompt `fat32.img/>`. The image path is required, so `make run` (which passes no arguments) only prints the usage message.
 
 To run the tests (they work on a temporary copy, so the original image is not modified):
+
 ```bash
 sh tests/test_part1.sh ../fat32_clean.img
 sh tests/test_part2.sh ../fat32_clean.img
+sh tests/test_part5.sh ../fat32_clean.img
+sh tests/test_part6.sh ../fat32_clean.img
+sh tests/test_extra.sh ../fat32_clean.img
 ```
 
 ## Bugs
