@@ -5,7 +5,7 @@ COP 4610, Project 3, Group 33.
 ## Group Members
 - **Carter Rudolph**: cgr24c@fsu.edu
 - **Willa Gutowski**: wgg22@fsu.edu
-- **Alex Brown**: ab19@fsu.edu
+- **Terryon lLarkins**: tl17@fsu.edu
 ## Division of Labor
 
 ### Part 1: Mounting the Image
@@ -18,11 +18,11 @@ COP 4610, Project 3, Group 33.
 
 ### Part 3: Create
 - **Responsibilities**: `mkdir`, `creat`, FAT allocation and directory entries
-- **Assigned to**: Alex Brown
+- **Assigned to**: Terryon Larkins
 
 ### Part 4: Read
 - **Responsibilities**: `open`, `close`, `lsof`, `lseek`, `read` and open-file table
-- **Assigned to**: Alex Brown, Jane Smith
+- **Assigned to**: Terryon Larkins
 
 ### Part 5: Update
 - **Responsibilities**: `write` (offset-based overwrite/extend, cluster allocation), `mv`
@@ -104,3 +104,4 @@ sh tests/test_extra.sh ../fat32_clean.img
 ## Considerations
 Carter - Wrote helper functions & structs for traversing directories; used AI to generate tests and check + improve code.
 Willa - Used AI to help me understand and apply the given powerpoints and to assist with code generation
+Terryon - Used AI to assist with code generation. Also, used AI to help understand code for the upcoming exam
